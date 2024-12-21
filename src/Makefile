@@ -14,11 +14,10 @@ tests.o:
 	$(CC) -I$(brew --prefix check)/include -c $(CFLAGS) tests.c
 
 test: s21_string.a tests.o
-	$(CC) $(CFLAGS) tests.o s21_string.a -o tests $(LIBS)
+	$(CC) $(CFLAGS) tests.o s21_string.a -o tests $(LIBS) $(LINUX)
 	./tests
 	
 gcov_report:
-#	$(CC) $(CFLAGS) $(LFLAGS) tests.c s21_*.c -o test.out $(LIBS)
 	$(CC) $(CFLAGS) $(LFLAGS) tests.c s21_*.c -o test.out $(LIBS) $(LINUX)
 	./test.out
 	lcov -t "test" -o test.info -c -d .
