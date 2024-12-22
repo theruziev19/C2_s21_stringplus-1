@@ -134,8 +134,10 @@ void parse_specif(char** str, flags* fl, const char** format, va_list args,
 int print_int(char** str, flags* fl, long long num) {
   char prefix[NUMERIC_BUFFER] = "\0";
   unsigned long unum = 0;
-  if (s21_strchr("xXuo", fl->specf)) {
+  if (s21_strchr("xXuo", fl->specf) && s21_strchr("l", fl->length)) {
     unum = (unsigned long)num;
+  } else if (s21_strchr("xXuo", fl->specf)) {
+    unum = (unsigned)num;
   } else {
     unum = (num < 0) ? -num : num;
   }
@@ -190,7 +192,6 @@ int print_float(char** str, flags* fl, long double num) {
   if (fl->precision == -1) fl->precision = 6;
   char prefix[NUMERIC_BUFFER] = "\0";
   make_prefix(prefix, fl, (int)(num < 0));
-
   int use_offset = 0;
   int offset = count_offset_float(num);
   if (s21_strchr("eE", fl->specf) ||
@@ -217,7 +218,6 @@ int print_float(char** str, flags* fl, long double num) {
   flags int_flags = {0, 0, 0, 0, 0, 0, -1, 'l', 'u'};
   print_int(&int_ptr, &int_flags, u_int);
   *int_ptr = '\0';
-
   char float_buffer[NUMERIC_BUFFER];
   char* float_ptr = float_buffer;
   if (float_num > 0) {
@@ -231,7 +231,6 @@ int print_float(char** str, flags* fl, long double num) {
       *float_ptr = '\0';
     }
   }
-
   char final_buffer[NUMERIC_BUFFER];
   s21_strncpy(final_buffer, int_buffer, NUMERIC_BUFFER);
   if (s21_strlen(float_buffer) || fl->f_hidden)
@@ -293,9 +292,9 @@ int print_char(char** str, flags* fl, char* ch) {
   if (ch == S21_NULL) ch = "(null)";
   int num_of_ch = (int)s21_strlen(ch);
   int zeros = 0, counter = 0;
-#if !defined(__APPLE__) && !defined(__MACH__)
-  fl->f_zero = 0;
-#endif
+  // #if !defined(__APPLE__) && !defined(__MACH__)
+  //   fl->f_zero = 0;
+  // #endif
   if (fl->precision != -1 && num_of_ch > fl->precision)
     num_of_ch = fl->precision;
   int blanks = (fl->width - num_of_ch);
