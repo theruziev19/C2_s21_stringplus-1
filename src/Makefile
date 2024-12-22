@@ -1,6 +1,5 @@
 CC = gcc
 CFLAGS = -Wall -Werror -Wextra -std=c11
-LINUX = -lm -lsubunit
 LFLAGS = -fprofile-arcs -ftest-coverage
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Linux)

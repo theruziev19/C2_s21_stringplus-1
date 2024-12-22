@@ -36,6 +36,8 @@ int print_float(char **str, flags *fl, long double num);
 void make_prefix(char *prefix, flags *fl, int minus);
 int print_num(char **str, flags *fl, char *buffer, char *prefix);
 int print_char(char **str, flags *fl, char *ch);
+void print_space(int *blanks, int *counter, char **str);
+void print_zeros(int *zeros, int *counter, char **str);
 
 s21_size_t s21_strlen(const char *str);
 s21_size_t s21_strcspn(const char *str1, const char *str2);

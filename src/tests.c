@@ -1,4 +1,3 @@
-#include <locale.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -200,7 +199,7 @@ END_TEST
 START_TEST(sprintf_3_string) {
   char str1[1024];
   char str2[1024];
-  char *str3 = "%s Test %s Test %s";
+  char *str3 = "%s Test %s Test %05s";
   char *a = "Don't need this test";
   char *b = "Just for the kicks";
   char *c = "Lol";
@@ -688,10 +687,10 @@ END_TEST
 START_TEST(sprintf_8_signed_d) {
   char str1[1024];
   char str2[1024];
-  char *str3 = "%d Test %.d Test %.0d TEST %d GOD %.d";
+  char *str3 = "%d Test %.d Test %*.0d TEST %d GOD %.d";
   int a = -3015;
   int b = -712;
-  int c = -99;
+  int c = 5;
   int d = -2939;
   int e = -0123;
   int res1 = sprintf(str1, str3, a, b, c, d, e);
@@ -728,6 +727,82 @@ START_TEST(sprintf_10_signed_d) {
   int e = 3261;
   int res1 = sprintf(str1, str3, a, b, c, d, e);
   int res2 = s21_sprintf(str2, str3, a, b, c, d, e);
+  ck_assert_pstr_eq(str1, str2);
+  ck_assert_int_eq(res1, res2);
+}
+END_TEST
+
+START_TEST(sprintf_1_signed_g) {
+  char str1[1024];
+  char str2[1024];
+  char *str3 = "%+#g Test %+#3.g Test %+#5.7g TEST %+#10g GOD %+#.g";
+  int a = -32;
+  int b = -8899;
+  int c = 91918;
+  int d = -32311;
+  int e = 3261;
+  int res1 = sprintf(str1, str3, a, b, c, d, e);
+  int res2 = s21_sprintf(str2, str3, a, b, c, d, e);
+  ck_assert_pstr_eq(str1, str2);
+  ck_assert_int_eq(res1, res2);
+}
+END_TEST
+
+START_TEST(sprintf_1_signed_o) {
+  char str1[1024];
+  char str2[1024];
+  char *str3 = "%+o Test %+3.ho Test %+5.7ho TEST %+10ho GOD %+.ho";
+  int a = -32;
+  int b = -8899;
+  int c = 91918;
+  int d = -32311;
+  int e = 3261;
+  int res1 = sprintf(str1, str3, a, b, c, d, e);
+  int res2 = s21_sprintf(str2, str3, a, b, c, d, e);
+  ck_assert_pstr_eq(str1, str2);
+  ck_assert_int_eq(res1, res2);
+}
+END_TEST
+
+START_TEST(sprintf_2_signed_o) {
+  char str1[1024];
+  char str2[1024];
+  char *str3 = "%+#o Test %+#3.*o Test %+#5.7o TEST %+#10o GOD %+#.3o";
+  int a = -32;
+  int b = -8899;
+  int c = 91918;
+  int d = -32311;
+  int e = 3261;
+  int res1 = sprintf(str1, str3, a, b, c, d, e);
+  int res2 = s21_sprintf(str2, str3, a, b, c, d, e);
+  ck_assert_pstr_eq(str1, str2);
+  ck_assert_int_eq(res1, res2);
+}
+END_TEST
+
+START_TEST(sprintf_1_signed_p) {
+  char str1[256];
+  char str2[256];
+  int res1, res2;
+  for (int i = 0; i < 256; i++) {
+    str1[i] = '\0';
+    str2[i] = '\0';
+  }
+  res1 = s21_sprintf(str1, "%p", &res1);
+  res2 = sprintf(str2, "%p", &res1);
+  ck_assert_msg(res1 == res2, "s21: %d, cor: %d", res1, res2);
+  ck_assert_msg(strncmp(str1, str2, 10) == 0, "s21: %s, cor: %s", str1, str2);
+}
+END_TEST
+
+START_TEST(sprintf_1_signed_n) {
+  int res1, res2;
+  char str1[1024];
+  char str2[1024];
+  int a = 0;
+  int b = 0;
+  res1 = s21_sprintf(str1, "abc %n", &a);
+  res2 = sprintf(str2, "abc %n", &b);
   ck_assert_pstr_eq(str1, str2);
   ck_assert_int_eq(res1, res2);
 }
@@ -1213,7 +1288,7 @@ START_TEST(s21_strpbrk_test2) {
 }
 END_TEST
 
-//---strtchr---
+//---strrchr---
 
 START_TEST(s21_strrchr_test1) {
   char str[80] = "1213456758090";
@@ -1224,6 +1299,12 @@ END_TEST
 START_TEST(s21_strrchr_test2) {
   char str[80] = "";
   ck_assert_ptr_eq(strrchr(str, 't'), s21_strrchr(str, 't'));
+}
+END_TEST
+
+START_TEST(s21_strrchr_test3) {
+  char str[80] = "1213456758090";
+  ck_assert_str_eq(strrchr(str, '\0'), s21_strrchr(str, '\0'));
 }
 END_TEST
 
@@ -1428,6 +1509,14 @@ START_TEST(s21_to_memcmp_test1) {
   ck_assert_int_eq(memcmp(str1, str2, n), s21_memcmp(str1, str2, n));
 }
 END_TEST
+
+START_TEST(s21_to_memcmp_test2) {
+  char str1[] = "abc";
+  char str2[] = "ab";
+  int n = 1;
+  ck_assert_int_eq(memcmp(str1, str2, n), s21_memcmp(str1, str2, n));
+}
+END_TEST
 //---strncmp---
 START_TEST(s21_strncmp_test1) {
   char str1[] = "1234567890";
@@ -1520,6 +1609,11 @@ Suite *suite_insert(void) {
   tcase_add_test(tc, sprintf_8_signed_d);
   tcase_add_test(tc, sprintf_9_signed_d);
   tcase_add_test(tc, sprintf_10_signed_d);
+  tcase_add_test(tc, sprintf_1_signed_g);
+  tcase_add_test(tc, sprintf_1_signed_o);
+  tcase_add_test(tc, sprintf_2_signed_o);
+  tcase_add_test(tc, sprintf_1_signed_p);
+  tcase_add_test(tc, sprintf_1_signed_n);
   tcase_add_test(tc, sprintf_1_signed_i);
   tcase_add_test(tc, sprintf_2_signed_i);
   tcase_add_test(tc, sprintf_3_signed_i);
@@ -1558,6 +1652,7 @@ Suite *suite_insert(void) {
   tcase_add_test(tc, s21_strpbrk_test2);
   tcase_add_test(tc, s21_strrchr_test1);
   tcase_add_test(tc, s21_strrchr_test2);
+  tcase_add_test(tc, s21_strrchr_test3);
   tcase_add_test(tc, s21_strstr_test1);
   tcase_add_test(tc, s21_strstr_test2);
   tcase_add_test(tc, s21_strstr_test3);
@@ -1580,6 +1675,7 @@ Suite *suite_insert(void) {
   tcase_add_test(tc, s21_to_lower_test1);
   tcase_add_test(tc, s21_to_upper_test1);
   tcase_add_test(tc, s21_to_memcmp_test1);
+  tcase_add_test(tc, s21_to_memcmp_test2);
   tcase_add_test(tc, s21_strncmp_test1);
   tcase_add_test(tc, s21_strncmp_test2);
   tcase_add_test(tc, s21_strncmp_test3);

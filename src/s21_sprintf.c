@@ -87,8 +87,8 @@ void parse_specif(char** str, flags* fl, const char** format, va_list args,
   switch (**format) {
     case 'c':
       fl->precision = -1;
-      char print_ch = (char)va_arg(args, int);
-      *counter += print_char(str, fl, &print_ch);
+      char print_ch[2] = {(char)va_arg(args, int), '\0'};
+      *counter += print_char(str, fl, print_ch);
       break;
     case 's':
       *counter += print_char(str, fl, va_arg(args, char*));
@@ -136,6 +136,8 @@ int print_int(char** str, flags* fl, long long num) {
   unsigned long unum = 0;
   if (s21_strchr("xXuo", fl->specf) && s21_strchr("l", fl->length)) {
     unum = (unsigned long)num;
+  } else if (s21_strchr("xXuo", fl->specf) && s21_strchr("h", fl->length)) {
+    unum = (unsigned short)num;
   } else if (s21_strchr("xXuo", fl->specf)) {
     unum = (unsigned)num;
   } else {
@@ -273,15 +275,15 @@ int print_num(char** str, flags* fl, char* buffer, char* prefix) {
     if (fl->f_minus) {
       for (int i = 0; prefix[i]; ++i, ++(*str), ++counter) **str = prefix[i];
       for (int i = 0; buffer[i]; ++i, ++(*str), ++counter) **str = buffer[i];
-      for (; blanks > 0; --blanks, ++(*str), counter++) **str = ' ';
+      print_space(&blanks, &counter, str);
     } else {
       if (fl->f_zero) {
         if ((fl->width - num_of_ch) > zeros) zeros = (fl->width - num_of_ch);
       }
       blanks -= zeros;
-      for (; blanks > 0; --blanks, ++(*str), counter++) **str = ' ';
+      print_space(&blanks, &counter, str);
       for (int i = 0; prefix[i]; ++i, ++(*str), ++counter) **str = prefix[i];
-      for (; zeros > 0; --zeros, ++(*str), ++counter) **str = '0';
+      print_zeros(&zeros, &counter, str);
       for (int i = 0; buffer[i]; ++i, ++(*str), ++counter) **str = buffer[i];
     }
   }
@@ -292,24 +294,35 @@ int print_char(char** str, flags* fl, char* ch) {
   if (ch == S21_NULL) ch = "(null)";
   int num_of_ch = (int)s21_strlen(ch);
   int zeros = 0, counter = 0;
-  // #if !defined(__APPLE__) && !defined(__MACH__)
-  //   fl->f_zero = 0;
-  // #endif
   if (fl->precision != -1 && num_of_ch > fl->precision)
     num_of_ch = fl->precision;
   int blanks = (fl->width - num_of_ch);
   if (fl->width >= 0) {
     if (fl->f_minus) {
       for (; num_of_ch > 0; --num_of_ch, ++(*str), ++ch, ++counter) **str = *ch;
-      for (; blanks > 0; --blanks, ++(*str), counter++) **str = ' ';
+      print_space(&blanks, &counter, str);
     } else {
       if (fl->f_zero && (fl->width - num_of_ch) > zeros)
         zeros = (fl->width - num_of_ch);
       blanks -= zeros;
-      for (; blanks > 0; --blanks, ++(*str), counter++) **str = ' ';
-      for (; zeros > 0; --zeros, ++(*str), ++counter) **str = '0';
+      print_space(&blanks, &counter, str);
+      print_zeros(&zeros, &counter, str);
       for (; num_of_ch > 0; --num_of_ch, ++(*str), ++ch, ++counter) **str = *ch;
     }
   }
   return counter;
+}
+
+void print_space(int* blanks, int* counter, char** str) {
+  while (*blanks > 0) {
+    **str = ' ';
+    --*blanks, ++(*str), ++*counter;
+  }
+}
+
+void print_zeros(int* zeros, int* counter, char** str) {
+  while (*zeros > 0) {
+    **str = '0';
+    --*zeros, ++(*str), ++*counter;
+  }
 }

@@ -11,11 +11,6 @@ int s21_memcmp(const void *str1, const void *str2, s21_size_t n) {
         i = n;
       }
     }
-  } else if (str1 != str2) {
-    if (str1 == S21_NULL) {
-      result = -1;
-    } else
-      result = 1;
   }
   return result;
 }
