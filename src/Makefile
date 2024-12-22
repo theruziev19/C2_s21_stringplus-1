@@ -1,9 +1,14 @@
 CC = gcc
 CFLAGS = -Wall -Werror -Wextra -std=c11
-LIBS = -lcheck
 LINUX = -lm -lsubunit
 LFLAGS = -fprofile-arcs -ftest-coverage
-
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Linux)
+  LIBS = -lcheck -lsubunit -lm -lsubunit
+endif
+ifeq ($(UNAME_S),Darwin)
+	LIBS = -lcheck
+endif
 all: s21_string.a 
 
 s21_string.a:
@@ -14,11 +19,11 @@ tests.o:
 	$(CC) -I$(brew --prefix check)/include -c $(CFLAGS) tests.c
 
 test: s21_string.a tests.o
-	$(CC) $(CFLAGS) tests.o s21_string.a -o tests $(LIBS) $(LINUX)
+	$(CC) $(CFLAGS) tests.o s21_string.a -o tests $(LIBS)
 	./tests
 	
 gcov_report:
-	$(CC) $(CFLAGS) $(LFLAGS) tests.c s21_*.c -o test.out $(LIBS) $(LINUX)
+	$(CC) $(CFLAGS) $(LFLAGS) tests.c s21_*.c -o test.out $(LIBS)
 	./test.out
 	lcov -t "test" -o test.info -c -d .
 	genhtml -o ./report test.info

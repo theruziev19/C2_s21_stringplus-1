@@ -160,7 +160,6 @@ int print_int(char** str, flags* fl, long long num) {
       buffer[ptr] = buffer[ptr] + 48;
     }
   }
-
   if (fl->precision == -1) {
     fl->precision = 1;
   } else {
@@ -173,7 +172,6 @@ int print_int(char** str, flags* fl, long long num) {
     buffer[ptr] = '0';
     if (fl->specf == 'o') s21_strncpy(prefix, "\0", NUMERIC_BUFFER);
   }
-
   return print_num(str, fl, &buffer[ptr], prefix);
 }
 
@@ -201,7 +199,6 @@ int print_float(char** str, flags* fl, long double num) {
     use_offset = 1;
     num *= pow(10, -offset);
   }
-
   long double u_wh = ((num < 0) ? -num : num);
   int float_num = fl->precision;
   if (s21_strchr("gG", fl->specf)) {
@@ -275,18 +272,18 @@ int print_num(char** str, flags* fl, char* buffer, char* prefix) {
   int blanks = (fl->width - num_of_ch);
   if (fl->width >= 0) {
     if (fl->f_minus) {
-      for (int i = 0; prefix[i]; i++, ++(*str), ++counter) **str = prefix[i];
-      for (int i = 0; buffer[i]; i++, ++(*str), ++counter) **str = buffer[i];
-      for (; blanks > 0; blanks--, ++(*str), counter++) **str = ' ';
+      for (int i = 0; prefix[i]; ++i, ++(*str), ++counter) **str = prefix[i];
+      for (int i = 0; buffer[i]; ++i, ++(*str), ++counter) **str = buffer[i];
+      for (; blanks > 0; --blanks, ++(*str), counter++) **str = ' ';
     } else {
       if (fl->f_zero) {
         if ((fl->width - num_of_ch) > zeros) zeros = (fl->width - num_of_ch);
       }
       blanks -= zeros;
-      for (; blanks > 0; blanks--, ++(*str), counter++) **str = ' ';
-      for (int i = 0; prefix[i]; i++, ++(*str), ++counter) **str = prefix[i];
-      for (; zeros > 0; zeros--, ++(*str), ++counter) **str = '0';
-      for (int i = 0; buffer[i]; i++, ++(*str), ++counter) **str = buffer[i];
+      for (; blanks > 0; --blanks, ++(*str), counter++) **str = ' ';
+      for (int i = 0; prefix[i]; ++i, ++(*str), ++counter) **str = prefix[i];
+      for (; zeros > 0; --zeros, ++(*str), ++counter) **str = '0';
+      for (int i = 0; buffer[i]; ++i, ++(*str), ++counter) **str = buffer[i];
     }
   }
   return counter;
@@ -305,12 +302,12 @@ int print_char(char** str, flags* fl, char* ch) {
   if (fl->width >= 0) {
     if (fl->f_minus) {
       for (; num_of_ch > 0; --num_of_ch, ++(*str), ++ch, ++counter) **str = *ch;
-      for (; blanks > 0; blanks--, ++(*str), counter++) **str = ' ';
+      for (; blanks > 0; --blanks, ++(*str), counter++) **str = ' ';
     } else {
       if (fl->f_zero && (fl->width - num_of_ch) > zeros)
         zeros = (fl->width - num_of_ch);
       blanks -= zeros;
-      for (; blanks > 0; blanks--, ++(*str), counter++) **str = ' ';
+      for (; blanks > 0; --blanks, ++(*str), counter++) **str = ' ';
       for (; zeros > 0; --zeros, ++(*str), ++counter) **str = '0';
       for (; num_of_ch > 0; --num_of_ch, ++(*str), ++ch, ++counter) **str = *ch;
     }
