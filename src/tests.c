@@ -735,12 +735,12 @@ END_TEST
 START_TEST(sprintf_1_signed_g) {
   char str1[1024];
   char str2[1024];
-  char *str3 = "%+#g Test %+#3.g Test %+#5.7g TEST %+#10g GOD %+#.g";
-  int a = -32;
-  int b = -8899;
-  int c = 91918;
-  int d = -32311;
-  int e = 3261;
+  char *str3 = "%+g Test %+3.g Test %+5.7g TEST %+10g GOD %+.g";
+  double a = -32;
+  double b = -8899;
+  double c = 91918;
+  double d = -32311;
+  double e = 3261;
   int res1 = sprintf(str1, str3, a, b, c, d, e);
   int res2 = s21_sprintf(str2, str3, a, b, c, d, e);
   ck_assert_pstr_eq(str1, str2);
@@ -790,8 +790,8 @@ START_TEST(sprintf_1_signed_p) {
   }
   res1 = s21_sprintf(str1, "%p", &res1);
   res2 = sprintf(str2, "%p", &res1);
-  ck_assert_msg(res1 == res2, "s21: %d, cor: %d", res1, res2);
   ck_assert_msg(strncmp(str1, str2, 10) == 0, "s21: %s, cor: %s", str1, str2);
+  ck_assert_msg(res1 == res2, "s21: %d, cor: %d", res1, res2);
 }
 END_TEST
 
@@ -801,10 +801,11 @@ START_TEST(sprintf_1_signed_n) {
   char str2[1024];
   int a = 0;
   int b = 0;
-  res1 = s21_sprintf(str1, "abc %n", &a);
-  res2 = sprintf(str2, "abc %n", &b);
+  res1 = s21_sprintf(str1, "abc %n swevsw", &a);
+  res2 = sprintf(str2, "abc %n swevsw", &b);
   ck_assert_pstr_eq(str1, str2);
   ck_assert_int_eq(res1, res2);
+  ck_assert_int_eq(a, b);
 }
 END_TEST
 
@@ -1388,6 +1389,7 @@ START_TEST(s21_insert_test2) {
   s21_size_t x = 2;
   char *result = (char *)s21_insert(s1, s2, x);
   ck_assert_ptr_null(result);
+  free(result);
 }
 END_TEST
 

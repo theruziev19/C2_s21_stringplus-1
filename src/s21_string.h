@@ -28,7 +28,7 @@ void parse_flags(flags *fl, const char **format);
 void parse_width(flags *fl, const char **format, va_list *args);
 void parse_precision(flags *fl, const char **format, va_list *args);
 void parse_length(flags *fl, const char **format);
-void parse_specif(char **str, flags *fl, const char **format, va_list args,
+void parse_specif(char **str, flags *fl, const char **format, va_list *args,
                   int *counter);
 int print_int(char **str, flags *fl, long long num);
 int count_offset_float(long a);

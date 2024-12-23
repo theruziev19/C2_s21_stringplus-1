@@ -12,7 +12,7 @@ int s21_sprintf(char* str, const char* format, ...) {
       parse_width(&fl, &format, &args);
       parse_precision(&fl, &format, &args);
       parse_length(&fl, &format);
-      parse_specif(&str, &fl, &format, args, &counter);
+      parse_specif(&str, &fl, &format, &args, &counter);
     } else {
       *str = *format;
       ++str, ++counter;
@@ -80,25 +80,27 @@ void parse_length(flags* fl, const char** format) {
   }
 }
 
-void parse_specif(char** str, flags* fl, const char** format, va_list args,
+void parse_specif(char** str, flags* fl, const char** format, va_list* args,
                   int* counter) {
   if (s21_strchr("cspndiouxXeEfgG%", **format) && **format)
     fl->specf = **format;
   switch (**format) {
     case 'c':
+    case '%':
       fl->precision = -1;
-      char print_ch[2] = {(char)va_arg(args, int), '\0'};
+      char print_ch[2] = {(fl->specf == '%') ? '%' : (char)va_arg(*args, int),
+                          '\0'};
       *counter += print_char(str, fl, print_ch);
       break;
     case 's':
-      *counter += print_char(str, fl, va_arg(args, char*));
+      *counter += print_char(str, fl, va_arg(*args, char*));
       break;
     case 'p':
-      fl->f_hidden = 1, fl->specf = 'x';
-      *counter += print_int(str, fl, va_arg(args, unsigned long));
+      fl->f_hidden = 1, fl->specf = 'x', fl->length = 'l';
+      *counter += print_int(str, fl, va_arg(*args, unsigned long));
       break;
     case 'n':
-      *va_arg(args, int*) = *counter;
+      *va_arg(*args, int*) = *counter;
       break;
     case 'd':
     case 'i':
@@ -107,11 +109,11 @@ void parse_specif(char** str, flags* fl, const char** format, va_list args,
     case 'x':
     case 'X':
       if (fl->length == 'h') {
-        *counter += print_int(str, fl, (short)va_arg(args, int));
+        *counter += print_int(str, fl, (short)va_arg(*args, int));
       } else if (fl->length == 'l') {
-        *counter += print_int(str, fl, va_arg(args, long));
+        *counter += print_int(str, fl, va_arg(*args, long));
       } else
-        *counter += print_int(str, fl, va_arg(args, int));
+        *counter += print_int(str, fl, va_arg(*args, int));
       break;
     case 'e':
     case 'E':
@@ -119,14 +121,9 @@ void parse_specif(char** str, flags* fl, const char** format, va_list args,
     case 'g':
     case 'G':
       if (fl->length == 'L') {
-        *counter += print_float(str, fl, va_arg(args, long double));
+        *counter += print_float(str, fl, va_arg(*args, long double));
       } else
-        *counter += print_float(str, fl, va_arg(args, double));
-      break;
-    case '%':
-      fl->precision = -1;
-      char to_print = '%';
-      *counter += print_char(str, fl, &to_print);
+        *counter += print_float(str, fl, va_arg(*args, double));
       break;
   }
 }
@@ -134,9 +131,9 @@ void parse_specif(char** str, flags* fl, const char** format, va_list args,
 int print_int(char** str, flags* fl, long long num) {
   char prefix[NUMERIC_BUFFER] = "\0";
   unsigned long unum = 0;
-  if (s21_strchr("xXuo", fl->specf) && s21_strchr("l", fl->length)) {
+  if (s21_strchr("xXuo", fl->specf) && fl->length == 'l') {
     unum = (unsigned long)num;
-  } else if (s21_strchr("xXuo", fl->specf) && s21_strchr("h", fl->length)) {
+  } else if (s21_strchr("xXuo", fl->specf) && fl->length == 'h') {
     unum = (unsigned short)num;
   } else if (s21_strchr("xXuo", fl->specf)) {
     unum = (unsigned)num;
@@ -155,7 +152,7 @@ int print_int(char** str, flags* fl, long long num) {
   buffer[ptr] = '\0';
 
   while (unum > 0) {
-    ptr--;
+    --ptr;
     buffer[ptr] = unum % base;
     unum = unum / base;
     if (buffer[ptr] >= 10) {
@@ -172,7 +169,7 @@ int print_int(char** str, flags* fl, long long num) {
   if (NUMERIC_BUFFER - 1 == ptr && s21_strchr("xXo", fl->specf))
     s21_strncpy(prefix, "\0", NUMERIC_BUFFER);
   while (NUMERIC_BUFFER - 1 - ptr < fl->precision) {
-    ptr--;
+    --ptr;
     buffer[ptr] = '0';
     if (fl->specf == 'o') s21_strncpy(prefix, "\0", NUMERIC_BUFFER);
   }
@@ -182,10 +179,13 @@ int print_int(char** str, flags* fl, long long num) {
 int count_offset_float(long a) {
   a = ((a) <= (-a)) ? (-a) : (a);
   int result = 0;
-  if (a < 0) {
-    while (a * pow(10, result) < 1) result++;
-  } else if (a >= 10) {
-    while (a >= pow(10, 1 - result)) result--;
+  while (a < 1 && a != 0) {
+    ++result;
+    a *= 10;
+  }
+  while (a >= 10) {
+    --result;
+    a /= 10;
   }
   return -result;
 }
@@ -194,44 +194,34 @@ int print_float(char** str, flags* fl, long double num) {
   if (fl->precision == -1) fl->precision = 6;
   char prefix[NUMERIC_BUFFER] = "\0";
   make_prefix(prefix, fl, (int)(num < 0));
-  int use_offset = 0;
-  int offset = count_offset_float(num);
-  if (s21_strchr("eE", fl->specf) ||
-      (s21_strchr("gG", fl->specf) &&
-       (offset >= fl->precision || offset < -4) && offset != 0)) {
-    use_offset = 1;
-    num *= pow(10, -offset);
-  }
+  int use_offset = 0, offset = count_offset_float(num);
+  if (s21_strchr("eE", fl->specf)) use_offset = 1, num *= pow(10, -offset);
+  if (s21_strchr("gG", fl->specf) && (offset >= fl->precision || offset < -4) &&
+      offset != 0)
+    use_offset = 1, num *= pow(10, -offset);
   long double u_wh = ((num < 0) ? -num : num);
   int float_num = fl->precision;
-  if (s21_strchr("gG", fl->specf)) {
-    if (!use_offset)
-      float_num -= (((offset + 1) <= 1) ? 1 : (offset + 1));
-    else
-      --float_num;
-  }
+  if (s21_strchr("gG", fl->specf) && !use_offset)
+    float_num -= (((offset + 1) <= 1) ? 1 : (offset + 1));
+  else if (s21_strchr("gG", fl->specf))
+    --float_num;
   float_num = (float_num >= 0) ? float_num : 0;
   u_wh = round(u_wh * pow(10, float_num)) * pow(10, -float_num);
   unsigned long u_int = floor(u_wh);
   long double u_float = u_wh - u_int;
-
   char int_buffer[NUMERIC_BUFFER];
   char* int_ptr = int_buffer;
-  flags int_flags = {0, 0, 0, 0, 0, 0, -1, 'l', 'u'};
-  print_int(&int_ptr, &int_flags, u_int);
+  print_int(&int_ptr, &(flags){0, 0, 0, 0, 0, 0, -1, 'l', 'u'}, u_int);
   *int_ptr = '\0';
   char float_buffer[NUMERIC_BUFFER];
   char* float_ptr = float_buffer;
-  if (float_num > 0) {
-    flags float_flags = {0, 0, 0, 0, 0, 0, float_num, 'l', 'u'};
-    print_int(&float_ptr, &float_flags, round(u_float * pow(10, float_num)));
-  }
+  if (float_num > 0)
+    print_int(&float_ptr, &(flags){0, 0, 0, 0, 0, 0, float_num, 'l', 'u'},
+              round(u_float * pow(10, float_num)));
   *float_ptr = '\0';
   if (s21_strchr("gG", fl->specf) && !fl->f_hidden) {
-    while (float_ptr - 1 >= float_buffer && *(float_ptr - 1) == '0') {
-      float_ptr--;
-      *float_ptr = '\0';
-    }
+    while (float_ptr - 1 >= float_buffer && *(float_ptr - 1) == '0')
+      --float_ptr, *float_ptr = '\0';
   }
   char final_buffer[NUMERIC_BUFFER];
   s21_strncpy(final_buffer, int_buffer, NUMERIC_BUFFER);
@@ -242,9 +232,8 @@ int print_float(char** str, flags* fl, long double num) {
     char exp_buffer[NUMERIC_BUFFER];
     char* exp_ptr = exp_buffer;
     *exp_ptr = (fl->specf > 'a') ? 'e' : 'E';
-    exp_ptr += 1;
-    flags exp_flags = {0, 1, 0, 0, 0, 0, 2, '/', 'd'};
-    print_int(&exp_ptr, &exp_flags, offset);
+    ++exp_ptr;
+    print_int(&exp_ptr, &(flags){0, 1, 0, 0, 0, 0, 2, '/', 'd'}, offset);
     *exp_ptr = '\0';
     s21_strncat(final_buffer, exp_buffer, NUMERIC_BUFFER);
   }
@@ -294,6 +283,9 @@ int print_char(char** str, flags* fl, char* ch) {
   if (ch == S21_NULL) ch = "(null)";
   int num_of_ch = (int)s21_strlen(ch);
   int zeros = 0, counter = 0;
+#if !defined(__APPLE__) && !defined(__MACH__)
+  fl->f_zero = 0;
+#endif
   if (fl->precision != -1 && num_of_ch > fl->precision)
     num_of_ch = fl->precision;
   int blanks = (fl->width - num_of_ch);

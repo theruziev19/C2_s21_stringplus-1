@@ -1,12 +1,15 @@
 CC = gcc
 CFLAGS = -Wall -Werror -Wextra -std=c11
 LFLAGS = -fprofile-arcs -ftest-coverage
-UNAME_S := $(shell uname -s)
+UNAME_S := $(shell uname)
 ifeq ($(UNAME_S),Linux)
   LIBS = -lcheck -lsubunit -lm -lsubunit
+  ALLOC = valgrind --track-origins=yes \
+				--tool=memcheck --leak-check=full --show-leak-kinds=all ./tests
 endif
 ifeq ($(UNAME_S),Darwin)
-	LIBS = -lcheck
+  LIBS = -lcheck
+  ALLOC = leaks -atExit -- ./tests
 endif
 all: s21_string.a 
 
@@ -34,6 +37,7 @@ style:
 	cp ../materials/linters/.clang-format ./.clang-format
 	clang-format -n ./*.c ./*.h
 	rm -rf .clang-format
+	$(ALLOC)
 
 clean:
 	rm -rf tests *.o *.a
