@@ -1522,8 +1522,8 @@ END_TEST
 //---strncmp---
 START_TEST(s21_strncmp_test1) {
   char str1[] = "1234567890";
-  char str2[] = "6541";
-  int n = 4;
+  char str2[] = "1235";
+  int n = 8;
   ck_assert_int_eq(strncmp(str1, str2, n), s21_strncmp(str1, str2, n));
 }
 END_TEST
