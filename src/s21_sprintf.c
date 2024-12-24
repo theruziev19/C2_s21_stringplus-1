@@ -231,7 +231,7 @@ int print_float(char** str, flags* fl, long double num) {
   if (use_offset) {
     char exp_buffer[NUMERIC_BUFFER];
     char* exp_ptr = exp_buffer;
-    *exp_ptr = (fl->specf > 'a') ? 'e' : 'E';
+    *exp_ptr = (fl->specf == 'e' || fl->specf == 'g') ? 'e' : 'E';
     ++exp_ptr;
     print_int(&exp_ptr, &(flags){0, 1, 0, 0, 0, 0, 2, '/', 'd'}, offset);
     *exp_ptr = '\0';
@@ -242,17 +242,17 @@ int print_float(char** str, flags* fl, long double num) {
 
 void make_prefix(char* prefix, flags* fl, int minus) {
   if (fl->f_hidden && (fl->specf == 'x' || fl->specf == 'X')) {
-    s21_strncpy(prefix, (fl->specf == 'x') ? "0x" : "0X", 8);
+    s21_strncpy(prefix, (fl->specf == 'x') ? "0x" : "0X", 2);
   } else if (fl->f_hidden && fl->specf == 'o') {
-    s21_strncpy(prefix, "0", 8);
+    s21_strncpy(prefix, "0", 1);
   } else if (s21_strchr("ideEgGf", fl->specf) && !minus) {
     if (fl->f_plus) {
-      s21_strncpy(prefix, "+", 8);
+      s21_strncpy(prefix, "+", 1);
     } else if (fl->f_space) {
-      s21_strncpy(prefix, " ", 8);
+      s21_strncpy(prefix, " ", 1);
     }
   } else if (s21_strchr("ideEgGf", fl->specf) && minus) {
-    s21_strncpy(prefix, "-", 8);
+    s21_strncpy(prefix, "-", 1);
   }
 }
 
@@ -262,8 +262,8 @@ int print_num(char** str, flags* fl, char* buffer, char* prefix) {
   int blanks = (fl->width - num_of_ch);
   if (fl->width >= 0) {
     if (fl->f_minus) {
-      for (int i = 0; prefix[i]; ++i, ++(*str), ++counter) **str = prefix[i];
-      for (int i = 0; buffer[i]; ++i, ++(*str), ++counter) **str = buffer[i];
+      for (; *prefix; ++prefix, ++(*str), ++counter) **str = *prefix;
+      for (; *buffer; ++buffer, ++(*str), ++counter) **str = *buffer;
       print_space(&blanks, &counter, str);
     } else {
       if (fl->f_zero) {
@@ -271,9 +271,9 @@ int print_num(char** str, flags* fl, char* buffer, char* prefix) {
       }
       blanks -= zeros;
       print_space(&blanks, &counter, str);
-      for (int i = 0; prefix[i]; ++i, ++(*str), ++counter) **str = prefix[i];
+      for (; *prefix; ++prefix, ++(*str), ++counter) **str = *prefix;
       print_zeros(&zeros, &counter, str);
-      for (int i = 0; buffer[i]; ++i, ++(*str), ++counter) **str = buffer[i];
+      for (; *buffer; ++buffer, ++(*str), ++counter) **str = *buffer;
     }
   }
   return counter;

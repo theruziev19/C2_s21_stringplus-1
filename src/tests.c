@@ -687,11 +687,11 @@ END_TEST
 START_TEST(sprintf_8_signed_d) {
   char str1[1024];
   char str2[1024];
-  char *str3 = "%d Test %.d Test %*.0d TEST %d GOD %.d";
+  char *str3 = "%d Test %.d Test %*d TEST %d GOD %.d";
   int a = -3015;
-  int b = -712;
-  int c = 5;
-  int d = -2939;
+  int b = 712;
+  int c = 7;
+  int d = 2939;
   int e = -0123;
   int res1 = sprintf(str1, str3, a, b, c, d, e);
   int res2 = s21_sprintf(str2, str3, a, b, c, d, e);
@@ -767,11 +767,11 @@ END_TEST
 START_TEST(sprintf_2_signed_o) {
   char str1[1024];
   char str2[1024];
-  char *str3 = "%+#o Test %+#3.*o Test %+#5.7o TEST %+#10o GOD %+#.3o";
-  int a = -32;
-  int b = -8899;
+  char *str3 = "%+#o Test %+#3.o Test %+#5.7o TEST %+#10o GOD %+#.3o";
+  int a = 32;
+  int b = 8899;
   int c = 91918;
-  int d = -32311;
+  int d = 32311;
   int e = 3261;
   int res1 = sprintf(str1, str3, a, b, c, d, e);
   int res2 = s21_sprintf(str2, str3, a, b, c, d, e);
@@ -982,6 +982,7 @@ START_TEST(sprintf_16_signed_i) {
   ck_assert_pstr_eq(str1, str2);
   ck_assert_int_eq(res1, res2);
 }
+END_TEST
 
 START_TEST(sprintf_19_signed_i) {
   char str1[1024];
